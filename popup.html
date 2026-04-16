@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Meet Controller</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div id="app">
+
+    <!-- ── Header ──────────────────────────────────────── -->
+    <header class="header">
+      <div class="header-title">
+        <svg class="header-logo" viewBox="0 0 24 24" fill="#4285f4" width="22" height="22">
+          <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.49 6-3.31 6-6.72h-1.7z"/>
+        </svg>
+        <span>Meet Controller</span>
+      </div>
+      <div class="header-right">
+        <div id="relay-badge" class="relay-badge relay-off" title="Relay server not running — only this profile's tabs are visible">
+          <span class="relay-dot"></span>
+          <span class="relay-label">Local</span>
+        </div>
+        <button id="refresh-btn" class="icon-btn" title="Refresh">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="17" height="17">
+            <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ── Cross-profile linking (no terminal for end users) ── -->
+    <div id="link-panel" class="link-panel">
+      <div class="link-panel-head">
+        <span class="link-panel-title">Other Chrome profiles</span>
+        <a id="options-link" class="inline-link" href="#" title="Relay URL &amp; advanced">Options</a>
+      </div>
+      <p class="link-panel-desc">
+        Control Meet in <strong>another Chrome user profile</strong> (e.g. work vs personal) from this popup.
+        Turn on linking and use the <strong>same link code</strong> in each profile — no command line.
+      </p>
+      <label class="link-toggle-row">
+        <input type="checkbox" id="link-enable" />
+        <span>Enable cross-profile linking</span>
+      </label>
+      <div id="link-active" class="link-active" hidden>
+        <div class="link-code-row">
+          <span class="link-label">Link code</span>
+          <input type="text" id="link-code" class="link-code-input" readonly spellcheck="false" />
+          <button type="button" id="link-copy" class="link-mini-btn">Copy</button>
+          <button type="button" id="link-new" class="link-mini-btn">New</button>
+        </div>
+        <p class="link-hint">In the other profile, open Meet Controller, enable linking, and paste this code (or type it) in the field below, then Apply.</p>
+        <div class="link-join-row">
+          <input type="text" id="link-join-input" class="link-join-input" placeholder="Paste code from other profile" spellcheck="false" maxlength="32" />
+          <button type="button" id="link-apply" class="link-mini-btn primary">Apply</button>
+        </div>
+        <p id="link-warn" class="link-warn" hidden></p>
+      </div>
+    </div>
+
+    <!-- ── Loading ─────────────────────────────────────── -->
+    <div id="loading" class="loading">
+      <div class="spinner"></div>
+      <span>Detecting Meet tabs…</span>
+    </div>
+
+    <!-- ── No meets ────────────────────────────────────── -->
+    <div id="no-meets" class="empty-state" hidden>
+      <svg viewBox="0 0 24 24" fill="#5f6368" width="40" height="40">
+        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
+      </svg>
+      <div class="empty-title">No Google Meet tabs open</div>
+      <div class="empty-sub">Open a Google Meet and come back</div>
+    </div>
+
+    <!-- ── Main content ────────────────────────────────── -->
+    <div id="main-content" hidden>
+
+      <!-- Global controls -->
+      <div class="section">
+        <div class="section-header">
+          <span class="section-label">Global Controls</span>
+          <span id="meet-count" class="badge"></span>
+        </div>
+
+        <div class="global-rows">
+
+          <!-- Microphone row -->
+          <div class="global-row">
+            <div class="row-label">
+              <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14">
+                <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.49 6-3.31 6-6.72h-1.7z"/>
+              </svg>
+              Microphone
+            </div>
+            <div class="row-actions">
+              <button id="mute-all-btn" class="pill-btn danger">Mute All</button>
+              <button id="unmute-all-btn" class="pill-btn success">Unmute All</button>
+            </div>
+          </div>
+
+          <!-- Camera row -->
+          <div class="global-row">
+            <div class="row-label">
+              <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14">
+                <path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/>
+              </svg>
+              Camera
+            </div>
+            <div class="row-actions">
+              <button id="cam-off-all-btn" class="pill-btn danger">Off All</button>
+              <button id="cam-on-all-btn" class="pill-btn success">On All</button>
+            </div>
+          </div>
+
+          <!-- Tab audio row -->
+          <div class="global-row">
+            <div class="row-label">
+              <svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14">
+                <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+              </svg>
+              Tab Audio
+            </div>
+            <div class="row-actions">
+              <button id="sound-off-all-btn" class="pill-btn danger">Mute All</button>
+              <button id="sound-on-all-btn" class="pill-btn success">Unmute All</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Per-tab list -->
+      <div id="tabs-list"></div>
+
+    </div>
+  </div>
+
+  <script src="relay-config.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
